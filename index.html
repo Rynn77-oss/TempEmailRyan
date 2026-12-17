@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tempgmail — email sementara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#c9f0ff;--card:#fff;--ink:#000;--yel:#ffd60a;--pink:#ff5c8a;--lime:#b6f500;--red:#ff4d4d;--sh:6px 6px 0 var(--ink)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 "Space Grotesk",system-ui,sans-serif}
+h1,h2,.addr{font-family:"Archivo Black","Arial Black",system-ui,sans-serif;font-weight:400;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:4px solid var(--pink);outline-offset:2px}
+.wrap{max-width:1020px;margin:0 auto;padding:22px 16px 56px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+header h1{font-size:30px;background:var(--pink);border:3px solid var(--ink);box-shadow:var(--sh);padding:4px 14px;transform:rotate(-1.5deg)}
+header span{background:var(--card);border:3px solid var(--ink);padding:3px 10px;font-weight:700;font-size:13px}
+.grid{display:grid;grid-template-columns:290px 1fr;gap:22px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:3px solid var(--ink);box-shadow:var(--sh);padding:16px}
+.card h2{font-size:18px;margin-bottom:12px}
+.stack>*+*{margin-top:22px}
+.ticket{background:var(--yel);border:3px solid var(--ink);box-shadow:var(--sh);padding:18px;margin-bottom:22px}
+.addr{font-size:clamp(20px,4.4vw,32px);word-break:break-all;line-height:1.15}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.meta{font-weight:700;font-size:13px}
+.btn{background:var(--card);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:6px 12px;font-weight:700;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.pri{background:var(--pink)}
+.btn.del{background:var(--red)}
+.btn.full{width:100%}
+.in{display:block;width:100%;border:3px solid var(--ink);background:#fff;padding:7px 10px;margin-bottom:10px;border-radius:0}
+.in:focus{background:var(--yel)}
+.list{list-style:none;margin:0;padding:0}
+.list li+li{margin-top:10px}
+.it{display:block;width:100%;text-align:left;border:3px solid var(--ink);background:#fff;padding:9px 12px;transition:transform .08s,box-shadow .08s}
+.it:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.it.on{background:var(--lime)}
+.addrs .it{font-size:13px;font-weight:700;word-break:break-all}
+.msg-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.msg-sub{font-weight:700}
+.msg-from{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.otp{display:inline-block;margin-top:6px;background:var(--lime);border:3px solid var(--ink);padding:0 8px;font:700 16px ui-monospace,Consolas,monospace;letter-spacing:3px}
+.empty{padding:20px 6px;text-align:center;font-weight:700}
+.err{background:var(--red);border:3px solid var(--ink);box-shadow:var(--sh);padding:8px 14px;margin-bottom:18px;font-weight:700;display:none}
+.detail{margin-top:22px}
+.detail iframe{width:100%;height:420px;border:3px solid var(--ink);background:#fff}
+.detail pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;max-height:420px;overflow:auto;border:3px solid var(--ink);padding:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--lime);border:3px solid var(--ink);box-shadow:var(--sh);padding:6px 16px;font-weight:700;opacity:0;pointer-events:none}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>tempgmail</h1><span>Email sementara, aktif 24 jam</span></header>
+  <div class="err" id="err" role="alert"></div>
+  <div class="grid">
+    <aside class="stack">
+      <div class="card">
+        <h2>Buat alamat baru</h2>
+        <input class="in" id="lp" placeholder="nama (kosong = acak)" maxlength="32" autocomplete="off" aria-label="Nama alamat">
+        <select class="in" id="dom" aria-label="Domain"></select>
+        <button class="btn pri full" id="mk">Buat alamat</button>
+      </div>
+      <div class="card addrs">
+        <h2>Alamat kamu</h2>
+        <ul class="list" id="boxes"></ul>
+      </div>
+    </aside>
+    <main>
+      <div class="ticket">
+        <div class="meta">Alamat aktif</div>
+        <div class="addr" id="cur">Memuat…</div>
+        <div class="row">
+          <button class="btn pri" id="cp">Salin alamat</button>
+          <button class="btn" id="rf">Periksa inbox</button>
+          <button class="btn del" id="rm">Hapus alamat</button>
+          <span class="meta" id="exp"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="msg-top"><h2>Inbox</h2><button class="btn del" id="clr">Kosongkan</button></div>
+        <ul class="list" id="msgs"></ul>
+        <div class="empty" id="none" hidden>Belum ada email. Inbox diperiksa otomatis tiap 12 detik.</div>
+      </div>
+      <div class="card detail" id="detail" hidden></div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sid = localStorage.getItem('tg_sid') || '', cfg = null, boxes = [], cur = null, msgs = [], openId = null;
+
+async function api(path, opt = {}) {
+  const r = await fetch('proxy.php?p=' + encodeURIComponent(path), {
+    ...opt,
+    headers: { 'Content-Type': 'application/json', ...(sid && { 'x-session-id': sid }) }
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Gagal (' + r.status + ')');
+  return d;
+}
+const enc = a => encodeURIComponent(a);
+const utc = s => new Date(String(s).replace(' ', 'T') + 'Z');
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); setTimeout(() => e.classList.remove('show'), 1600); }
+function fail(e) { const b = $('#err'); b.textContent = e.message; b.style.display = 'block'; setTimeout(() => b.style.display = 'none', 6000); }
+async function copy(t) { try { await navigator.clipboard.writeText(t); toast('Tersalin!'); } catch { toast('Gagal menyalin'); } }
+const guard = f => async (...a) => { try { await f(...a); } catch (e) { fail(e); } };
+
+async function loadBoxes(select) {
+  boxes = await api('/inboxes');
+  if (select) cur = select;
+  else if (!boxes.some(b => b.address === cur)) cur = boxes[0]?.address || null;
+  if (cur) localStorage.setItem('tg_cur', cur);
+  renderBoxes();
+}
+function renderBoxes() {
+  $('#boxes').innerHTML = boxes.length ? boxes.map(b =>
+    `<li><button class="it${b.address === cur ? ' on' : ''}" data-a="${esc(b.address)}">${esc(b.address)}</button></li>`).join('')
+    : '<li class="empty">Belum ada alamat</li>';
+  $('#cur').textContent = cur || 'Belum ada alamat';
+  const b = boxes.find(x => x.address === cur);
+  if (b) {
+    const ms = utc(b.expires_at) - Date.now(), h = Math.max(0, Math.floor(ms / 36e5)), m = Math.max(0, Math.floor(ms % 36e5 / 6e4));
+    $('#exp').textContent = `Aktif ${h} j ${m} m lagi`;
+  } else $('#exp').textContent = '';
+}
+async function loadMsgs() {
+  if (!cur) { msgs = []; renderMsgs(); return; }
+  msgs = await api(`/inboxes/${enc(cur)}/messages`);
+  renderMsgs();
+}
+function renderMsgs() {
+  $('#none').hidden = msgs.length > 0;
+  $('#msgs').innerHTML = msgs.map(m => `<li><button class="it" data-id="${esc(m.id)}">
+    <div class="msg-top"><span class="msg-sub">${esc(m.subject || '(tanpa subjek)')}</span><span class="meta">${utc(m.received_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></div>
+    <div class="msg-from">${esc(m.from_address)}</div>
+    ${m.otp ? `<span class="otp" data-otp="${esc(m.otp)}" title="Ketuk untuk menyalin kode">${esc(m.otp)}</span>` : ''}
+  </button></li>`).join('');
+}
+async function openMsg(id) {
+  const m = await api(`/inboxes/${enc(cur)}/messages/${id}`);
+  openId = id;
+  const d = $('#detail');
+  d.hidden = false;
+  d.innerHTML = `<div class="msg-top"><h2>${esc(m.subject || '(tanpa subjek)')}</h2><button class="btn del" id="dm">Hapus email</button></div>
+    <div class="meta" style="margin:6px 0 12px">Dari ${esc(m.from_address)} · ${utc(m.received_at).toLocaleString()}</div>
+    ${m.html ? '<iframe sandbox="" id="fr" title="Isi email"></iframe>' : `<pre>${esc(m.body)}</pre>`}`;
+  if (m.html) $('#fr').srcdoc = m.html;
+  d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+async function create(lp, dom) {
+  const body = {}; if (lp) body.localPart = lp; body.domain = dom;
+  const r = await api('/inboxes', { method: 'POST', body: JSON.stringify(body) });
+  await loadBoxes(r.address); await loadMsgs(); $('#detail').hidden = true;
+}
+
+$('#boxes').onclick = guard(async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  cur = b.dataset.a; localStorage.setItem('tg_cur', cur); renderBoxes(); $('#detail').hidden = true; await loadMsgs();
+});
+$('#msgs').onclick = guard(async e => {
+  const o = e.target.closest('[data-otp]');
+  if (o) { e.stopPropagation(); return copy(o.dataset.otp); }
+  const b = e.target.closest('[data-id]'); if (b) await openMsg(b.dataset.id);
+});
+$('#detail').onclick = guard(async e => {
+  if (e.target.id !== 'dm') return;
+  await api(`/inboxes/${enc(cur)}/messages/${openId}`, { method: 'DELETE' });
+  $('#detail').hidden = true; await loadMsgs();
+});
+$('#mk').onclick = guard(() => create($('#lp').value.trim().toLowerCase(), $('#dom').value).then(() => $('#lp').value = ''));
+$('#cp').onclick = () => cur && copy(cur);
+$('#rf').onclick = guard(async () => { await loadMsgs(); toast('Inbox diperbarui'); });
+$('#rm').onclick = guard(async () => {
+  if (!cur || !confirm('Hapus alamat ' + cur + '?')) return;
+  await api(`/inboxes/${enc(cur)}`, { method: 'DELETE' });
+  cur = null; $('#detail').hidden = true; await loadBoxes(); await loadMsgs();
+});
+$('#clr').onclick = guard(async () => {
+  if (!cur || !msgs.length || !confirm('Hapus semua email di inbox ini?')) return;
+  await api(`/inboxes/${enc(cur)}/messages`, { method: 'DELETE' });
+  $('#detail').hidden = true; await loadMsgs();
+});
+
+(async () => {
+  try {
+    cfg = await api('/config');
+    $('#dom').innerHTML = cfg.mailDomains.map(d => `<option>${esc(d)}</option>`).join('');
+    sid = (await api('/session')).sessionId;
+    localStorage.setItem('tg_sid', sid);
+    cur = localStorage.getItem('tg_cur');
+    await loadBoxes();
+    if (!boxes.length) await create('', cfg.mailDomain); else await loadMsgs();
+  } catch (e) { fail(e); $('#cur').textContent = 'Gagal memuat'; }
+  setInterval(() => { if (!document.hidden && cur) { loadMsgs().catch(() => {}); renderBoxes(); } }, 12000);
+})();
+</script>
+</body>
+</html>
