@@ -99,12 +99,12 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 let sid = localStorage.getItem('tg_sid') || '', cfg = null, boxes = [], cur = null, msgs = [], openId = null;
 
 async function api(path, opt = {}) {
-  const r = await fetch('proxy.php?p=' + encodeURIComponent(path), {
+  const r = await fetch('/api/proxy?p=' + encodeURIComponent(path), {
     ...opt,
     headers: { 'Content-Type': 'application/json', ...(sid && { 'x-session-id': sid }) }
   });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || 'Gagal (' + r.status + ')');
+  if (!r.ok) { const m = d.error && (d.error.message || d.error); throw new Error(typeof m === 'string' ? m : 'Gagal (' + r.status + ') ' + JSON.stringify(d.error || d).slice(0, 200)); }
   return d;
 }
 const enc = a => encodeURIComponent(a);
